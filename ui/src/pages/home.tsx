@@ -374,6 +374,23 @@ export const createHome = (ctx: Ctx): Page => {
     </button>
   ) as HTMLButtonElement;
 
+  const toHeartRate = (
+    <button
+      type="button"
+      class="wp-row wp-row--nav"
+      onclick={() => {
+        ctx.go('heartRate');
+      }}
+    >
+      <span class="wp-row__text">
+        <span class="wp-row__title">Heart Rate</span>
+      </span>
+      <span class="wp-row__end">
+        <Icon name="chevron-right" />
+      </span>
+    </button>
+  ) as HTMLButtonElement;
+
   const toControls = NavRow({
     icon: 'press',
     title: 'controls.title',
@@ -587,6 +604,7 @@ export const createHome = (ctx: Ctx): Page => {
     featList.append(f.row);
   }
   featList.append(toHearing);
+  featList.append(toHeartRate);
 
   const featBusy = createBusy(featList, []);
   featTitle.append(featBusy.spin);
@@ -869,6 +887,8 @@ export const createHome = (ctx: Ctx): Page => {
           return toControls;
         case 'hearing':
           return toHearing;
+         case 'heartRate':
+           return toHeartRate;
         case 'windows':
           return toWindows;
         case 'pair':

@@ -15,7 +15,8 @@ export type PageName =
   | 'micModes'
   | 'mixer'
   | 'hotkeys'
-  | 'legal';
+  | 'legal'
+  | 'heartRate';
 
 export type Page = {
   el: HTMLDivElement;

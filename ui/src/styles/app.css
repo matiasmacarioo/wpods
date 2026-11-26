@@ -64,6 +64,67 @@ body {
   position: relative;
   max-width: 100%;
 }
+
+.wp-hr__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.wp-hr__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wp-hr__glyph {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: #ff5a6e;
+}
+.wp-hr__zone {
+  font-family: var(--font-small);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-card-hover);
+}
+.wp-hr__bpm {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.wp-hr__unit {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.wp-hr__hint {
+  font-family: var(--font-small);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.wp-hr__chart {
+  width: 100%;
+  height: 120px;
+  margin-top: var(--space-2);
+}
+.wp-hr__empty {
+  font-family: var(--font-small);
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
 .wp-hero__switch > .wp-menu {
   top: var(--control-h-lg);
   left: 50%;
