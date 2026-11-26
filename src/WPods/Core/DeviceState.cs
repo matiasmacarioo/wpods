@@ -301,6 +301,9 @@ public sealed class DeviceState
     /// <summary>UI display only: this state, or the replaced session's until a bud's ear status is known.</summary>
     internal DeviceState EarSource => LeftEar is not null || RightEar is not null || _previous is null ? this : _previous.EarSource;
 
+    /// <summary>UI display only: this state, or the replaced session's until a heart-rate reading arrives.</summary>
+    internal DeviceState HeartRateSource => HeartRateAvailable || _previous is null ? this : _previous.HeartRateSource;
+
     /// <summary>Pod settings this session reported or wrote, the rest from <paramref name="fallback"/>.</summary>
     internal PodSettings GetPodSettings(PodSettings fallback) => new()
     {

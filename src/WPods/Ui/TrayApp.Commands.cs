@@ -75,7 +75,7 @@ internal sealed partial class TrayApp
             case "setHeartRate" when m.Value.ValueKind is JsonValueKind.True or JsonValueKind.False:
             {
                 bool on = m.Value.GetBoolean();
-                RunCommand((s, _) => new ValueTask<bool>(s.SetHeartRateAsync(on)), Dirty.HeartRate);
+                RunCommand((s, _) => new ValueTask<bool>(s.SetHeartRateAsync(on, userInitiated: true)), Dirty.HeartRate);
                 break;
             }
             case "setHearingAid" when m.Value.ValueKind is JsonValueKind.True or JsonValueKind.False:

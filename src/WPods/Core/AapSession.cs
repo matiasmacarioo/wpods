@@ -89,6 +89,8 @@ public sealed class AapSession : IAsyncDisposable
     private bool _noInitialReport;
     // Heart rate ran in the session this one replaced (CarryOver): started again once Ready.
     private bool _resumeHeartRate;
+    // User explicitly turned heart rate off; persists across re-attach within the app run.
+    private bool _heartRateDisabledByUser;
     // Read loop: 0x58 mic audio packets are logged as one count at the end of the session.
     private int _audioCount;
     private long _audioWindowStart;
@@ -147,6 +149,7 @@ public sealed class AapSession : IAsyncDisposable
     {
         State.CarryOver(previous.State);
         _resumeHeartRate = previous.State.HeartRate != HeartRateStatus.Off;
+        _heartRateDisabledByUser = previous._heartRateDisabledByUser;
     }
 
     internal void Start()
@@ -464,7 +467,7 @@ public sealed class AapSession : IAsyncDisposable
     /// Starts (3 attempts of 12 s each for a first reading) or stops the heart-rate stream. Calls are serialized and a
     /// stop awaits any running start, so the last call wins.
     /// </summary>
-    public async Task<bool> SetHeartRateAsync(bool on)
+    public async Task<bool> SetHeartRateAsync(bool on, bool userInitiated = false)
     {
         if (on && !State.HeartRateSupported)
         {
@@ -473,6 +476,10 @@ public sealed class AapSession : IAsyncDisposable
         await _heartRateGate.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (userInitiated)
+            {
+                _heartRateDisabledByUser = !on;
+            }
             if (_heartRateCts is { } previous)
             {
                 _heartRateCts = null;
@@ -764,9 +771,12 @@ public sealed class AapSession : IAsyncDisposable
             }
             SetStatus(SessionStatus.Ready);
             _ = FinishInitialReportAsync(firstSetting.Task, ct);
-            if (_resumeHeartRate)
+            // Heart rate is on by default for supported pairs; resume if it ran before, or start fresh unless the user turned it off.
+            if (State.HeartRateSupported && (!_heartRateDisabledByUser))
             {
-                Log.Info("aap", "init: starting heart rate again (it ran in the session this one replaced)");
+                Log.Info("aap", _resumeHeartRate
+                    ? "init: starting heart rate again (it ran in the session this one replaced)"
+                    : "init: starting heart rate (default on)");
                 try
                 {
                     await SetHeartRateAsync(true).ConfigureAwait(false);

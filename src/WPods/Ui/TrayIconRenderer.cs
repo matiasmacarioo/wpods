@@ -1,5 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 namespace WPods.Ui;
@@ -14,7 +16,7 @@ internal enum TrayDevice
 /// <summary>Everything the tray glyph depends on; a new icon is drawn only when this changes.</summary>
 /// <param name="Size">Icon size in physical pixels (SM_CXSMICON at the taskbar's DPI).</param>
 /// <param name="Level">Ring level 0-100; -1 = not reported (track only).</param>
-internal readonly record struct TrayGlyph(int Size, bool LightTaskbar, bool Connected, TrayDevice Device, int Level, bool Charging, bool Mic);
+internal readonly record struct TrayGlyph(int Size, bool LightTaskbar, bool Connected, TrayDevice Device, int Level, bool Charging, bool Mic, int HeartRate = -1);
 
 /// <summary>
 /// Draws the TrayIcon design (WPods.tray() in the design bundle) with GDI+: track ring, battery arc from 12 o'clock
@@ -140,7 +142,65 @@ internal static unsafe partial class TrayIconRenderer
             using var dot = new SolidBrush(k.Orange);
             graphics.FillEllipse(dot, g.DotX - g.DotR, g.DotY - g.DotR, 2 * g.DotR, 2 * g.DotR);
         }
+        if (glyph.HeartRate > 0)
+        {
+            DrawHeartRate(bitmap, glyph.HeartRate);
+        }
         return ToIcon(bitmap);
+    }
+
+    // Heart rate replaces the device glyph: the BPM as the whole icon with a red corner band, since at 16 px the number
+    // is the only thing that can be read. The ring carries on outside it and the tooltip keeps the full reading.
+    private static void DrawHeartRate(Bitmap bitmap, int bpm)
+    {
+        int size = bitmap.Width;
+        float t = size / 16f;
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        graphics.Clear(Color.Transparent);
+        using (var band = new SolidBrush(Color.FromArgb(0xFF, 0x45, 0x3A)))
+        {
+            graphics.FillRectangle(band, 0, size - 1.6f * t, size, 1.6f * t);
+        }
+        string text = bpm.ToString(CultureInfo.InvariantCulture);
+        // The tray is 16 px tall, so the digits use GDI's exact glyph extents (MeasureString pads and lies at these
+        // sizes): scale the em up until the inked box fills the width and almost the whole height.
+        graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+        float boxHeight = size - 1.6f * t;
+        float em = size;
+        Font font = new Font("Segoe UI", em, FontStyle.Bold, GraphicsUnit.Pixel);
+        RectangleF box;
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            box = InkedBounds(graphics, text, font);
+            float used = Math.Max(box.Width / size, box.Height / boxHeight);
+            if (used <= 0.98f || em <= 6f)
+            {
+                break;
+            }
+            font.Dispose();
+            em = Math.Max(6f, em * 0.98f / used);
+            font = new Font("Segoe UI", em, FontStyle.Bold, GraphicsUnit.Pixel);
+        }
+        using (font)
+        {
+            // Draw the glyphs as a vector path at the exact size and offset: crisp at 16 px, unlike DrawString.
+            box = InkedBounds(graphics, text, font);
+            float dx = (size - box.Width) / 2f - box.X;
+            float dy = (boxHeight - box.Height) / 2f - box.Y;
+            using var path = new GraphicsPath();
+            path.AddString(text, font.FontFamily, (int)font.Style, font.Size, new PointF(dx, dy), StringFormat.GenericTypographic);
+            graphics.FillPath(Brushes.White, path);
+        }
+    }
+
+    // Inked extents of text as a path at the font's em size (pixels), starting near the origin.
+    private static RectangleF InkedBounds(Graphics graphics, string text, Font font)
+    {
+        using var path = new GraphicsPath();
+        path.AddString(text, font.FontFamily, (int)font.Style, font.Size, PointF.Empty, StringFormat.GenericTypographic);
+        return path.GetBounds();
     }
 
     private static void DrawDevice(Graphics graphics, Geometry g, TrayDevice device, Color ink)

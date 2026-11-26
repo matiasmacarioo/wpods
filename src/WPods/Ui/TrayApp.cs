@@ -764,8 +764,10 @@ internal sealed partial class TrayApp : ApplicationContext
                     device = TrayDevice.Buds;
                 }
             }
+            DeviceState hrState = state.HeartRateSource;
+            int hrBpm = hrState.HeartRateBpm is { } hb ? hb : -1;
             glyph = new TrayGlyph(size, _lightTaskbar, true, device, shown.Percent ?? -1, shown.Status == BatteryStatus.Charging,
-                _micStatus == MicStatus.Live);
+                _micStatus == MicStatus.Live, hrBpm);
             tip = Tooltip(state);
         }
         if (glyph != _glyph || _trayIcon is null)
@@ -799,6 +801,16 @@ internal sealed partial class TrayApp : ApplicationContext
         AppendPart(parts, "battery.right", battery.RightBattery);
         AppendPart(parts, "battery.case", battery.CaseBattery);
         AppendPart(parts, "battery.max", battery.HeadphoneBattery);
+        // Heart-rate sensor reading, when the AirPods are streaming one.
+        DeviceState hr = state.HeartRateSource;
+        if (hr.HeartRateBpm is { } bpm)
+        {
+            if (parts.Length > 0)
+            {
+                parts.Append(' ').Append(MiddleDot).Append(' ');
+            }
+            parts.Append(Text("hr.a11y").Replace("{bpm}", bpm.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        }
         string tip = parts.Length == 0 ? name : name + "\n" + parts;
         return tip.Length <= 127 ? tip : tip[..127];
     }
