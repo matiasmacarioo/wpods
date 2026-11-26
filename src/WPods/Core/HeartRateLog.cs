@@ -13,11 +13,12 @@ internal static class HeartRateLog
     private static readonly object Gate = new();
     private const long MaxBytes = 10 * 1024 * 1024;
 
-    private static string FilePath =>
+    public static string FilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WPods", "heartrate.jsonl");
 
     public static void Append(byte bpm, byte confidence)
     {
+        HeartRateLive.Report(bpm, confidence);
         try
         {
             lock (Gate)

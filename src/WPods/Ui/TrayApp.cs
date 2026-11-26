@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -108,6 +109,7 @@ internal sealed partial class TrayApp : ApplicationContext
     private Icon? _trayIcon;
     private nint _trayIconHandle;
     private bool _exiting;
+    private readonly HeartRateServer _hrServer = new();
     // Last device/conn summary written to the log (UI thread).
     private string _connLogged = "";
 
@@ -165,6 +167,7 @@ internal sealed partial class TrayApp : ApplicationContext
         _devices = connections.GetDevices();
         UpdateTray();
         _tray.Visible = true;
+        _hrServer.Start();
         if (!startHidden)
         {
             ShowMain();
@@ -832,15 +835,29 @@ internal sealed partial class TrayApp : ApplicationContext
         }
     }
 
+    // Opens the live heart-rate dashboard served by the app in the default browser.
+    private void OpenHeartRateReport()
+    {
+        if (!_hrServer.IsRunning && !_hrServer.Start())
+        {
+            Log.Error("hr", "heart rate dashboard is not available");
+            return;
+        }
+        Process.Start(new ProcessStartInfo(_hrServer.Url) { UseShellExecute = true });
+    }
+
     // Native menu, rebuilt on each open so labels and the startup check are current.
     private void ShowTrayMenu()
     {
-        int choice = TrayMenu.Show(_host.Handle, Text("tray.open"), Text("tray.startup"), StartupRegistration.IsEnabled(), Text("tray.quit"));
+        int choice = TrayMenu.Show(_host.Handle, Text("tray.open"), Text("tray.startup"), StartupRegistration.IsEnabled(), "Heart rate report", Text("tray.quit"));
         Log.Info("ui", $"tray menu choice {choice}");
         switch (choice)
         {
             case TrayMenu.Open:
                 ShowMain();
+                break;
+            case TrayMenu.HeartRate:
+                OpenHeartRateReport();
                 break;
             case TrayMenu.Startup:
                 ToggleStartupFromTray();
@@ -917,6 +934,7 @@ internal sealed partial class TrayApp : ApplicationContext
         }
         Log.Info("ui", "exit requested");
         _exiting = true;
+        _hrServer.Dispose();
         DestroyPopup();
         DestroyOsd();
         DestroyMain();
