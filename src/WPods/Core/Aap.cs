@@ -337,6 +337,7 @@ internal static class Aap
         }
         state.HeartRateBpm = bpm;
         state.HeartRateConfidence = confidence;
+        HeartRateLog.Append(bpm, confidence);
         state.HeartRateAvailable = true;
         if (state.HeartRate != HeartRateStatus.Off)
         {
