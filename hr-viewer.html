@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>WPods Heart Rate</title>
+<style>
+body{font-family:sans-serif;margin:20px;background:#111;color:#eee}
+canvas{background:#222;border-radius:8px}
+input{margin:10px 0}
+</style>
+</head>
+<body>
+<h2>Visualización de ritmo cardíaco</h2>
+<input type="file" id="f" accept=".jsonl,.json">
+<p style="font-size:12px;color:#888">Si abres este archivo con un servidor local, intentará cargar heartrate.jsonl automáticamente.</p>
+<canvas id="c" width="900" height="300"></canvas>
+<script>
+function draw(text){
+  const lines=text.trim().split('\n').filter(Boolean);
+  const pts=lines.map(l=>JSON.parse(l));
+  const ctx=document.getElementById('c').getContext('2d');
+  ctx.clearRect(0,0,900,300);
+  const bs=pts.map(p=>p.bpm);
+  const min=Math.min(...bs),max=Math.max(...bs);
+  const pad=20;
+  ctx.strokeStyle='#f44';ctx.lineWidth=2;ctx.beginPath();
+  pts.forEach((p,i)=>{
+    const x=pad+i*(900-2*pad)/(pts.length-1||1);
+    const y=300-pad-(p.bpm-min)/(max-min||1)*(300-2*pad);
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.fillStyle='#aaa';ctx.fillText(`min ${min} max ${max} n=${pts.length}`,pad,15);
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  fetch('heartrate.jsonl').then(r=>r.ok?r.text():null).then(t=>{if(t)draw(t);}).catch(()=>{});
+});
+document.getElementById('f').addEventListener('change',e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const lines=r.result.trim().split('\n').filter(Boolean);
+    const pts=lines.map(l=>JSON.parse(l));
+    const ctx=document.getElementById('c').getContext('2d');
+    ctx.clearRect(0,0,900,300);
+    const bs=pts.map(p=>p.bpm);
+    const min=Math.min(...bs),max=Math.max(...bs);
+    const pad=20;
+    ctx.strokeStyle='#f44';ctx.lineWidth=2;ctx.beginPath();
+    pts.forEach((p,i)=>{
+      const x=pad+i*(900-2*pad)/(pts.length-1||1);
+      const y=300-pad-(p.bpm-min)/(max-min||1)*(300-2*pad);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.fillStyle='#aaa';ctx.fillText(`min ${min} max ${max} n=${pts.length}`,pad,15);
+  };
+  r.readAsText(file);
+});
+</script>
+</body>
+</html>

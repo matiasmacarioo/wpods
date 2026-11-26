@@ -31,6 +31,10 @@ internal static class HeartRateLog
                 }
                 var line = $"{{\"ts\":\"{DateTimeOffset.UtcNow:O}\",\"bpm\":{bpm},\"confidence\":{confidence}}}";
                 File.AppendAllText(FilePath, line + "\n", Encoding.UTF8);
+                if (bpm >= 160 || bpm <= 45)
+                {
+                    Log.Warn("hr", $"heart rate alert: {bpm} bpm");
+                }
             }
         }
         catch
